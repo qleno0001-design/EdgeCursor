@@ -9,17 +9,31 @@ android {
 
     defaultConfig {
         applicationId "com.custom.edgecursor"
-        minSdk 24
+        minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode (System.getenv("GITHUB_RUN_NUMBER")?.toInteger() ?: 1)
+        versionName "3.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+    }
+
+    signingConfigs {
+        fixedDebug {
+            storeFile file("edgecursor.jks")
+            storePassword "edge123456"
+            keyAlias "edgekey"
+            keyPassword "edge123456"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig signingConfigs.fixedDebug
+        }
         release {
+            signingConfig signingConfigs.fixedDebug
             minifyEnabled false
         }
     }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -33,4 +47,5 @@ dependencies {
     implementation 'androidx.core:core-ktx:1.12.0'
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.11.0'
+    testImplementation 'junit:junit:4.13.2'
 }
