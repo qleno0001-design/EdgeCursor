@@ -5,17 +5,15 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityManager
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.GradientDrawable
 import android.widget.Button
-import android.widget.ImageView
-import android.widget.ImageView
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
@@ -47,6 +45,16 @@ class MainActivity : AppCompatActivity() {
             setPadding(56, 48, 56, 48)
         }
 
+        val logoBadge = ImageView(this).apply {
+            setImageResource(R.drawable.ic_launcher_fg)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#0F172A"))
+                setStroke(4, Color.parseColor("#E2B857"))
+            }
+        }
+        val logoParams = LinearLayout.LayoutParams(180, 180).apply { bottomMargin = 24 }
+
         statusText = TextView(this).apply {
             textSize = 18f
             gravity = Gravity.CENTER
@@ -58,7 +66,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val swScroll = Switch(this).apply {
-            text = "Live Continuous Scroll (Lower half)"
+            text = "Exact Page Flip (Lower half of edge trigger)"
             isChecked = prefs.getBoolean("enable_scroll", true)
             setPadding(0, 32, 0, 16)
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("enable_scroll", checked).apply() }
@@ -72,35 +80,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         val hintText = TextView(this).apply {
-            text = "• Sky Blue (Upper half): Swipe & release to Click.\n" +
-                    "• Lavender (Hold 0.5s): Long-Press menu / copy.\n" +
-                    "• Mint Teal (Lower half): Drag to Scroll live.\n" +
-                    "• Tip: Add 'EdgeCursor' tile in Quick Settings to toggle."
+            text = "- Upper half (Gold Reticle): Swipe & release to Click.\n" +
+                    "- Hold 0.5s (Amethyst): Long-Press menu / copy.\n" +
+                    "- Lower half (Page Flip): Flick up/down for 1-page scroll.\n" +
+                    "- Tip: Tap any working area to move these controls."
             textSize = 13f
             setTextColor(Color.GRAY)
         }
 
-        val logoBadge = ImageView(this).apply {
-            setImageResource(R.drawable.ic_q_cursor)
-            setPadding(36, 36, 36, 36)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#29B6F6"))
-            }
-        }
-        val logoParams = LinearLayout.LayoutParams(160, 160).apply {
-            bottomMargin = 24
-        }
-        card.addView(logoBadge, logoParams)
-        val logoBadge = ImageView(this).apply {
-            setImageResource(R.drawable.ic_launcher_fg)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#0F172A"))
-                setStroke(3, Color.parseColor("#E2B857"))
-            }
-        }
-        val logoParams = LinearLayout.LayoutParams(180, 180).apply { bottomMargin = 24 }
         card.addView(logoBadge, logoParams)
         card.addView(statusText)
         card.addView(btnSettings)
@@ -124,12 +111,12 @@ class MainActivity : AppCompatActivity() {
             it.resolveInfo.serviceInfo.name == EdgeCursorService::class.java.name
         }
         if (isEnabled) {
-            statusText.text = "✅ SERVICE ACTIVE"
-            statusText.setTextColor(Color.parseColor("#4CAF50"))
+            statusText.text = "[ACTIVE] EdgeCursor Running"
+            statusText.setTextColor(Color.parseColor("#2E7D32"))
             btnSettings.text = "Accessibility Settings"
         } else {
-            statusText.text = "⚠️ SERVICE INACTIVE"
-            statusText.setTextColor(Color.parseColor("#FF5252"))
+            statusText.text = "[INACTIVE] Permission Required"
+            statusText.setTextColor(Color.parseColor("#C62828"))
             btnSettings.text = "Enable EdgeCursor"
         }
     }
