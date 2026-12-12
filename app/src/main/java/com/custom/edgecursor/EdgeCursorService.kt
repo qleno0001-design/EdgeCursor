@@ -35,6 +35,7 @@ class EdgeCursorService : AccessibilityService() {
     private var startCursorY = 0f
 
     private var currentMode = CursorOverlayView.Mode.CLICK
+    private var isDispatchingScroll = false
     private var lastScrollTime = 0L
     private var lastScrollStepY = 0f
 
@@ -106,7 +107,7 @@ class EdgeCursorService : AccessibilityService() {
         val isLeft = horizontalGravity == Gravity.START
         val bg = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0x1629B6F6, 0x1626A69A)
+            intArrayOf(0x1629B6F6, 0x18FFCA28)
         ).apply {
             setStroke(dpToPx(1f), 0x24FFFFFF)
             cornerRadii = if (isLeft) floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) else floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
@@ -199,22 +200,27 @@ class EdgeCursorService : AccessibilityService() {
                     val now = System.currentTimeMillis()
                     if (abs(stepDy) > dpToPx(14f) && (now - lastScrollTime) > 160L) {
                         val swipeEndY = (targetY + stepDy * 2.2f).coerceIn(0f, bounds.height().toFloat())
-                        performGesture(targetX, targetY, targetX, swipeEndY, 130L)
+                        isDispatchingScroll = true; performGesture(targetX, targetY, targetX, swipeEndY, 110L)
                         lastScrollStepY = event.rawY
                         lastScrollTime = now
                     }
                 }
                 updateOverlay(event.rawX, event.rawY, targetX, targetY)
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+            MotionEvent.ACTION_CANCEL -> {
+                if (isDispatchingScroll) return
+                handler.removeCallbacks(longPressRunnable)
+                overlay.isCursorActive = false
+                overlay.invalidate()
+            }
+            MotionEvent.ACTION_UP -> {
                 handler.removeCallbacks(longPressRunnable)
                 isHoldTimerActive = false
+                isDispatchingScroll = false
                 val targetX = overlay.cursorX; val targetY = overlay.cursorY
                 overlay.isCursorActive = false
                 overlay.scrollDirection = 0
                 overlay.invalidate()
-
-                if (event.action == MotionEvent.ACTION_CANCEL) return
 
                 val moved = hypot(event.rawX - startTouchX, event.rawY - startTouchY)
                 when {

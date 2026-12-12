@@ -21,10 +21,10 @@ class CursorOverlayView(context: Context) : View(context) {
     private val trackerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#664FC3F7") }
     private val clickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FF29B6F6") }     // Xanh dương dịu
     private val longPressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FF9575CD") } // Tím oải hương dịu
-    private val scrollPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FF26A69A") }    // Xanh ngọc dịu
+    private val scrollPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFFFCA28") }    // Xanh ngọc dịu
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 5f }
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#444FC3F7"); strokeWidth = 4f }
-    private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FF26A69A"); style = Paint.Style.FILL }
+    private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFFFCA28"); style = Paint.Style.FILL }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
