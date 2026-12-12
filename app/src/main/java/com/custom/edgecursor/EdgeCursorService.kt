@@ -210,7 +210,15 @@ class EdgeCursorService : AccessibilityService() {
 
     private fun performGesture(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long) {
         val isSwipe = (x1 != x2 || y1 != y2)
-        val path = Path().apply { moveTo(x1, y1); if (isSwipe) lineTo(x2, y2) }
+        val path = Path().apply {
+            moveTo(x1, y1)
+            if (isSwipe) {
+                // Kéo tới đúng đích (99.9% quãng đường) và giữ ghìm tại đích để vận tốc thả tay = 0 (triệt tiêu quán tính)
+                val brakeY = if (y2 > y1) y2 - 1f else y2 + 1f
+                lineTo(x2, brakeY)
+                lineTo(x2, y2)
+            }
+        }
         val stroke = GestureDescription.StrokeDescription(path, 0L, durationMs)
         val callback = if (isSwipe) object : GestureResultCallback() {
             override fun onCancelled(gestureDescription: GestureDescription?) {

@@ -48,9 +48,9 @@ class CursorEngine(private val swipeThresholdPx: Float) {
         }
         if (isPageMode) {
             val cx = screenW * 0.50f
-            val topY = screenH * 0.22f
-            val botY = screenH * 0.78f
-            return if (dy < 0f) GestureAction.PageFlip(cx, botY, cx, topY, 260L) else GestureAction.PageFlip(cx, topY, cx, botY, 260L)
+            val topY = screenH * 0.15f
+            val botY = screenH * 0.85f
+            return if (dy < 0f) GestureAction.PageFlip(cx, botY, cx, topY, 500L) else GestureAction.PageFlip(cx, topY, cx, botY, 500L)
         }
         return if (isLongPress) GestureAction.LongPress(cursorX, cursorY) else GestureAction.Click(cursorX, cursorY)
     }

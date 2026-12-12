@@ -21,8 +21,8 @@ class CursorEngineTest {
         assertTrue(action is CursorEngine.GestureAction.PageFlip)
         val flip = action as CursorEngine.GestureAction.PageFlip
         assertEquals(screenW * 0.50f, flip.startX, 0.1f)
-        assertEquals(screenH * 0.78f, flip.startY, 0.1f)
-        assertEquals(screenH * 0.22f, flip.endY, 0.1f)
+        assertEquals(screenH * 0.85f, flip.startY, 0.1f)
+        assertEquals(screenH * 0.15f, flip.endY, 0.1f)
     }
 
     @Test
@@ -34,8 +34,8 @@ class CursorEngineTest {
 
         val action = engine.onUp(1040f, 1900f, screenW, screenH, isLongPress = false, enableBack = false)
         val flip = action as CursorEngine.GestureAction.PageFlip
-        assertEquals(screenH * 0.22f, flip.startY, 0.1f)
-        assertEquals(screenH * 0.78f, flip.endY, 0.1f)
+        assertEquals(screenH * 0.15f, flip.startY, 0.1f)
+        assertEquals(screenH * 0.85f, flip.endY, 0.1f)
     }
 
     @Test
