@@ -17,39 +17,30 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.widget.Toast
 import android.view.accessibility.AccessibilityEvent
-import kotlin.math.abs
+import android.widget.Toast
 import kotlin.math.hypot
 
 class EdgeCursorService : AccessibilityService() {
 
     private lateinit var windowManager: WindowManager
     private lateinit var prefs: SharedPreferences
+    private lateinit var engine: CursorEngine
     private var leftTrigger: View? = null
     private var rightTrigger: View? = null
     private var overlayView: CursorOverlayView? = null
 
-    private var startTouchX = 0f
-    private var startTouchY = 0f
-    private var startCursorX = 0f
-    private var startCursorY = 0f
-
-    private var currentMode = CursorOverlayView.Mode.CLICK
-    private var isDispatchingScroll = false
-    private var lastScrollTime = 0L
-    private var lastScrollStepY = 0f
-
     private val handler = Handler(Looper.getMainLooper())
+    private var isLongPressTriggered = false
     private var holdAnchorX = 0f
     private var holdAnchorY = 0f
     private var isHoldTimerActive = false
 
     private val longPressRunnable = Runnable {
-        if (currentMode == CursorOverlayView.Mode.CLICK) {
-            currentMode = CursorOverlayView.Mode.LONG_PRESS
+        if (!engine.isPageMode) {
+            isLongPressTriggered = true
             isHoldTimerActive = false
-            overlayView?.mode = currentMode
+            overlayView?.mode = CursorOverlayView.Mode.LONG_PRESS
             overlayView?.invalidate()
             overlayView?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         }
@@ -76,6 +67,7 @@ class EdgeCursorService : AccessibilityService() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         prefs = getSharedPreferences("edge_prefs", MODE_PRIVATE)
         prefs.registerOnSharedPreferenceChangeListener(prefListener)
+        engine = CursorEngine(dpToPx(12f).toFloat())
 
         val overlay = CursorOverlayView(this)
         val overlayParams = WindowManager.LayoutParams(
@@ -153,37 +145,29 @@ class EdgeCursorService : AccessibilityService() {
     private fun handleEdgeSwipe(trigger: View, event: MotionEvent) {
         val overlay = overlayView ?: return
         val bounds = getScreenBounds()
-        val isLandscape = bounds.width() > bounds.height()
-        val speedX = if (isLandscape) 1.8f else 2.6f
-        val speedY = if (isLandscape) 2.6f else 2.2f
-        val threshold = dpToPx(10f).toFloat()
+        val screenW = bounds.width().toFloat()
+        val screenH = bounds.height().toFloat()
+        val threshold = dpToPx(12f).toFloat()
 
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
-                startTouchX = event.rawX; startTouchY = event.rawY
-                startCursorX = event.rawX; startCursorY = event.rawY
-                lastScrollStepY = event.rawY
+                val pageMode = prefs.getBoolean("enable_scroll", true) && (event.y > trigger.height / 2f)
+                engine.onDown(event.rawX, event.rawY, pageMode)
+                isLongPressTriggered = false
                 isHoldTimerActive = false
 
-                val isScrollAllowed = prefs.getBoolean("enable_scroll", true)
-                currentMode = if (isScrollAllowed && event.y > trigger.height / 2f) {
-                    CursorOverlayView.Mode.SCROLL
-                } else {
-                    CursorOverlayView.Mode.CLICK
-                }
-
                 overlay.isCursorActive = true
-                overlay.mode = currentMode
-                overlay.scrollDirection = 0
+                overlay.mode = if (pageMode) CursorOverlayView.Mode.PAGE_FLIP else CursorOverlayView.Mode.CLICK
+                overlay.pageDirection = 0
                 overlay.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                updateOverlay(event.rawX, event.rawY, startCursorX, startCursorY)
+                updateOverlay(event.rawX, event.rawY, engine.cursorX, engine.cursorY)
             }
             MotionEvent.ACTION_MOVE -> {
-                val targetX = (startCursorX + (event.rawX - startTouchX) * speedX).coerceIn(0f, bounds.width().toFloat())
-                val targetY = (startCursorY + (event.rawY - startTouchY) * speedY).coerceIn(0f, bounds.height().toFloat())
-                val movedFromStart = hypot(event.rawX - startTouchX, event.rawY - startTouchY)
+                engine.onMove(event.rawX, event.rawY, screenW, screenH)
+                overlay.pageDirection = engine.pageDirection
 
-                if (currentMode == CursorOverlayView.Mode.CLICK && movedFromStart > threshold) {
+                val movedFromStart = hypot(event.rawX - engine.startTouchX, event.rawY - engine.startTouchY)
+                if (!engine.isPageMode && !isLongPressTriggered && movedFromStart > threshold) {
                     if (!isHoldTimerActive) {
                         holdAnchorX = event.rawX; holdAnchorY = event.rawY; isHoldTimerActive = true
                         handler.postDelayed(longPressRunnable, 500)
@@ -193,46 +177,28 @@ class EdgeCursorService : AccessibilityService() {
                         handler.postDelayed(longPressRunnable, 500)
                     }
                 }
-
-                if (currentMode == CursorOverlayView.Mode.SCROLL && movedFromStart > threshold) {
-                    val stepDy = event.rawY - lastScrollStepY
-                    overlay.scrollDirection = when {
-                        stepDy < -4f -> -1
-                        stepDy > 4f -> 1
-                        else -> overlay.scrollDirection
-                    }
-                    val now = System.currentTimeMillis()
-                    if (abs(stepDy) > dpToPx(14f) && (now - lastScrollTime) > 160L) {
-                        val swipeEndY = (targetY + stepDy * 2.2f).coerceIn(0f, bounds.height().toFloat())
-                        isDispatchingScroll = true; performGesture(targetX, targetY, targetX, swipeEndY, 110L)
-                        lastScrollStepY = event.rawY
-                        lastScrollTime = now
-                    }
-                }
-                updateOverlay(event.rawX, event.rawY, targetX, targetY)
+                updateOverlay(event.rawX, event.rawY, engine.cursorX, engine.cursorY)
             }
-            MotionEvent.ACTION_CANCEL -> {
-                if (isDispatchingScroll) return
-                handler.removeCallbacks(longPressRunnable)
-                overlay.isCursorActive = false
-                overlay.invalidate()
-            }
-            MotionEvent.ACTION_UP -> {
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 handler.removeCallbacks(longPressRunnable)
                 isHoldTimerActive = false
-                isDispatchingScroll = false
-                val targetX = overlay.cursorX; val targetY = overlay.cursorY
                 overlay.isCursorActive = false
-                overlay.scrollDirection = 0
+                overlay.pageDirection = 0
                 overlay.invalidate()
 
-                val moved = hypot(event.rawX - startTouchX, event.rawY - startTouchY)
-                when {
-                    moved <= threshold -> {
-                        if (prefs.getBoolean("enable_back", false)) performGlobalAction(GLOBAL_ACTION_BACK)
+                if (event.action == MotionEvent.ACTION_CANCEL) return
+
+                val action = engine.onUp(event.rawX, event.rawY, screenW, screenH, isLongPressTriggered, prefs.getBoolean("enable_back", false))
+                when (action) {
+                    is CursorEngine.GestureAction.Back -> performGlobalAction(GLOBAL_ACTION_BACK)
+                    is CursorEngine.GestureAction.Click -> performGesture(action.x, action.y, action.x, action.y, 50L)
+                    is CursorEngine.GestureAction.LongPress -> performGesture(action.x, action.y, action.x, action.y, 600L)
+                    is CursorEngine.GestureAction.PageFlip -> {
+                        handler.postDelayed({
+                            performGesture(action.startX, action.startY, action.endX, action.endY, action.durationMs)
+                        }, 60L)
                     }
-                    currentMode == CursorOverlayView.Mode.CLICK -> performGesture(targetX, targetY, targetX, targetY, 50L)
-                    currentMode == CursorOverlayView.Mode.LONG_PRESS -> performGesture(targetX, targetY, targetX, targetY, 600L)
+                    is CursorEngine.GestureAction.None -> {}
                 }
             }
         }
@@ -245,11 +211,10 @@ class EdgeCursorService : AccessibilityService() {
     private fun performGesture(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long) {
         val isSwipe = (x1 != x2 || y1 != y2)
         val path = Path().apply { moveTo(x1, y1); if (isSwipe) lineTo(x2, y2) }
-        val delayMs = if (isSwipe) 30L else 0L
-        val stroke = GestureDescription.StrokeDescription(path, delayMs, durationMs)
+        val stroke = GestureDescription.StrokeDescription(path, 0L, durationMs)
         val callback = if (isSwipe) object : GestureResultCallback() {
             override fun onCancelled(gestureDescription: GestureDescription?) {
-                Toast.makeText(applicationContext, "Scroll blocked by system/app", Toast.LENGTH_SHORT).show()
+                Toast.makeText(applicationContext, "Page flip cancelled by system", Toast.LENGTH_SHORT).show()
             }
         } else null
         dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), callback, null)
