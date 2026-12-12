@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">EdgeCursor</string>
+    <string name="accessibility_service_description">Provides dual edge-swipe virtual cursors to reach unresponsive screen areas. Performs touch and scroll gestures only at your command without reading screen content.</string>
 </resources>

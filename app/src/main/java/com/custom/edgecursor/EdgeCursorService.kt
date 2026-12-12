@@ -5,12 +5,10 @@ import android.accessibilityservice.GestureDescription
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.graphics.Path
-import android.graphics.drawable.GradientDrawable
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -30,17 +28,7 @@ class EdgeCursorService : AccessibilityService() {
     private var startTouchY = 0f
     private var startCursorX = 0f
     private var startCursorY = 0f
-
-    private val handler = Handler(Looper.getMainLooper())
     private var isScrollMode = false
-    private var scrollStartX = 0f
-    private var scrollStartY = 0f
-    private val longPressRunnable = Runnable {
-        isScrollMode = true
-        scrollStartX = overlayView?.cursorX ?: 0f
-        scrollStartY = overlayView?.cursorY ?: 0f
-        overlayView?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-    }
 
     private fun dpToPx(dp: Float): Int = (dp * resources.displayMetrics.density).toInt()
 
@@ -81,19 +69,17 @@ class EdgeCursorService : AccessibilityService() {
         val bounds = getScreenBounds()
         val r = dpToPx(12f).toFloat()
         val isLeft = horizontalGravity == Gravity.START
-        val bg = GradientDrawable().apply {
-            setColor(0x332196F3)
-            setStroke(dpToPx(1f), 0x55FFFFFF)
-            cornerRadii = if (isLeft) {
-                floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f)
-            } else {
-                floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
-            }
+        val bg = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0x162196F3, 0x1600E676)
+        ).apply {
+            setStroke(dpToPx(1f), 0x24FFFFFF)
+            cornerRadii = if (isLeft) floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) else floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
         }
         val view = View(this).apply {
             background = bg
-            setOnTouchListener { _, event ->
-                handleEdgeSwipe(event)
+            setOnTouchListener { v, event ->
+                handleEdgeSwipe(v, event)
                 true
             }
         }
@@ -124,9 +110,10 @@ class EdgeCursorService : AccessibilityService() {
         }
     }
 
-    private fun handleEdgeSwipe(event: MotionEvent) {
+    private fun handleEdgeSwipe(trigger: View, event: MotionEvent) {
         val overlay = overlayView ?: return
         val bounds = getScreenBounds()
+        val prefs = getSharedPreferences("edge_prefs", MODE_PRIVATE)
         val isLandscape = bounds.width() > bounds.height()
         val speedX = if (isLandscape) 1.8f else 2.6f
         val speedY = if (isLandscape) 2.6f else 2.2f
@@ -138,25 +125,18 @@ class EdgeCursorService : AccessibilityService() {
                 startTouchY = event.rawY
                 startCursorX = event.rawX
                 startCursorY = event.rawY
-                isScrollMode = false
+                isScrollMode = prefs.getBoolean("enable_scroll", true) && (event.y > trigger.height / 2f)
                 overlay.isCursorActive = true
+                overlay.isScrollMode = isScrollMode
                 overlay.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 updateOverlay(event.rawX, event.rawY, startCursorX, startCursorY)
             }
             MotionEvent.ACTION_MOVE -> {
                 val targetX = (startCursorX + (event.rawX - startTouchX) * speedX).coerceIn(0f, bounds.width().toFloat())
                 val targetY = (startCursorY + (event.rawY - startTouchY) * speedY).coerceIn(0f, bounds.height().toFloat())
-
-                if (!isScrollMode) {
-                    handler.removeCallbacks(longPressRunnable)
-                    if (hypot(event.rawX - startTouchX, event.rawY - startTouchY) > threshold) {
-                        handler.postDelayed(longPressRunnable, 450)
-                    }
-                }
                 updateOverlay(event.rawX, event.rawY, targetX, targetY)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                handler.removeCallbacks(longPressRunnable)
                 val targetX = overlay.cursorX
                 val targetY = overlay.cursorY
                 overlay.isCursorActive = false
@@ -166,19 +146,22 @@ class EdgeCursorService : AccessibilityService() {
 
                 val moved = hypot(event.rawX - startTouchX, event.rawY - startTouchY)
                 when {
-                    isScrollMode -> performSwipe(scrollStartX, scrollStartY, targetX, targetY)
-                    moved > threshold -> performClick(targetX, targetY)
-                    // Bo qua cham ngan de chong bam nham
+                    moved <= threshold -> {
+                        if (prefs.getBoolean("enable_back", false)) performGlobalAction(GLOBAL_ACTION_BACK)
+                    }
+                    isScrollMode -> {
+                        val dy = (event.rawY - startTouchY) * 1.5f
+                        val endY = (targetY + dy).coerceIn(0f, bounds.height().toFloat())
+                        performSwipe(targetX, targetY, targetX, endY)
+                    }
+                    else -> performClick(targetX, targetY)
                 }
             }
         }
     }
 
     private fun updateOverlay(tx: Float, ty: Float, cx: Float, cy: Float) {
-        overlayView?.apply {
-            trackerX = tx; trackerY = ty; cursorX = cx; cursorY = cy
-            invalidate()
-        }
+        overlayView?.apply { trackerX = tx; trackerY = ty; cursorX = cx; cursorY = cy; invalidate() }
     }
 
     private fun performClick(x: Float, y: Float) {
@@ -187,9 +170,9 @@ class EdgeCursorService : AccessibilityService() {
     }
 
     private fun performSwipe(x1: Float, y1: Float, x2: Float, y2: Float) {
-        if (hypot(x2 - x1, y2 - y1) < 10f) return
+        if (hypot(x2 - x1, y2 - y1) < 12f) return
         val path = Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
-        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 250)).build(), null, null)
+        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 260)).build(), null, null)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
@@ -197,7 +180,6 @@ class EdgeCursorService : AccessibilityService() {
 
     override fun onDestroy() {
         super.onDestroy()
-        handler.removeCallbacks(longPressRunnable)
         listOf(leftTrigger, rightTrigger, overlayView).forEach { v ->
             if (v != null && v.isAttachedToWindow) {
                 try { windowManager.removeView(v) } catch (_: Exception) {}

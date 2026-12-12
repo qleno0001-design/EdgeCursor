@@ -13,6 +13,7 @@ import android.view.accessibility.AccessibilityManager
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 
@@ -22,9 +23,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnSettings: Button
     private lateinit var card: LinearLayout
 
-    @SuppressLint("ClickableViewAccessibility")
+    @SuppressLint("ClickableViewAccessibility", "UseSwitchCompatOrMaterialCode")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val prefs = getSharedPreferences("edge_prefs", Context.MODE_PRIVATE)
 
         val root = FrameLayout(this).apply {
             setOnTouchListener { _, event ->
@@ -37,33 +39,46 @@ class MainActivity : AppCompatActivity() {
 
         card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(48, 48, 48, 48)
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(56, 48, 56, 48)
         }
 
         statusText = TextView(this).apply {
             textSize = 18f
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 24)
+            setPadding(0, 0, 0, 20)
         }
 
         btnSettings = Button(this).apply {
-            setOnClickListener {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }
+            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }
+
+        val swScroll = Switch(this).apply {
+            text = "Scroll Gesture (Swipe from lower half of trigger)"
+            isChecked = prefs.getBoolean("enable_scroll", true)
+            setPadding(0, 32, 0, 16)
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("enable_scroll", checked).apply() }
+        }
+
+        val swBack = Switch(this).apply {
+            text = "Quick Back (Tap trigger without swiping)"
+            isChecked = prefs.getBoolean("enable_back", false)
+            setPadding(0, 16, 0, 24)
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("enable_back", checked).apply() }
         }
 
         val hintText = TextView(this).apply {
-            text = "Mẹo: Chạm vào vùng màn hình còn tốt nếu nút bị vùng liệt che.\n\n" +
-                    "• Vuốt từ thanh bo góc ở cạnh dưới (Trái/Phải) -> nhấc tay: Chạm\n" +
-                    "• Vuốt -> giữ yên 0.5s -> vuốt tiếp: Cuộn trang\n" +
-                    "• Chạm nhẹ vào cạnh: Quay lại (Back)"
-            textSize = 14f
-            setPadding(0, 24, 0, 0)
+            text = "• Upper half (Blue): Swipe & release to Click.\n" +
+                    "• Lower half (Green): Swipe to target & drag to Scroll.\n" +
+                    "• Tip: Tap any working screen area to move these controls."
+            textSize = 13f
+            setTextColor(Color.GRAY)
         }
 
         card.addView(statusText)
         card.addView(btnSettings)
+        card.addView(swScroll)
+        card.addView(swBack)
         card.addView(hintText)
 
         root.addView(card, FrameLayout.LayoutParams(
@@ -81,15 +96,14 @@ class MainActivity : AppCompatActivity() {
             it.resolveInfo.serviceInfo.packageName == packageName &&
             it.resolveInfo.serviceInfo.name == EdgeCursorService::class.java.name
         }
-
         if (isEnabled) {
-            statusText.text = "✅ ĐANG HOẠT ĐỘNG"
+            statusText.text = "✅ SERVICE ACTIVE"
             statusText.setTextColor(Color.parseColor("#4CAF50"))
-            btnSettings.text = "Cài đặt Trợ năng"
+            btnSettings.text = "Accessibility Settings"
         } else {
-            statusText.text = "⚠️ CHƯA BẬT TRỢ NĂNG"
+            statusText.text = "⚠️ SERVICE INACTIVE"
             statusText.setTextColor(Color.parseColor("#FF5252"))
-            btnSettings.text = "Bật EdgeCursor ngay"
+            btnSettings.text = "Enable EdgeCursor"
         }
     }
 }
