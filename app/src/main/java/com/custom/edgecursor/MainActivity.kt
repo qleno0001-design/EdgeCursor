@@ -11,7 +11,9 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityManager
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.GradientDrawable
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.ImageView
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -89,6 +91,16 @@ class MainActivity : AppCompatActivity() {
         val logoParams = LinearLayout.LayoutParams(160, 160).apply {
             bottomMargin = 24
         }
+        card.addView(logoBadge, logoParams)
+        val logoBadge = ImageView(this).apply {
+            setImageResource(R.drawable.ic_launcher_fg)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#0F172A"))
+                setStroke(3, Color.parseColor("#E2B857"))
+            }
+        }
+        val logoParams = LinearLayout.LayoutParams(180, 180).apply { bottomMargin = 24 }
         card.addView(logoBadge, logoParams)
         card.addView(statusText)
         card.addView(btnSettings)
