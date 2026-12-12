@@ -54,7 +54,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val swScroll = Switch(this).apply {
-            text = "Scroll Gesture (Swipe from lower half of trigger)"
+            text = "Live Continuous Scroll (Lower half)"
             isChecked = prefs.getBoolean("enable_scroll", true)
             setPadding(0, 32, 0, 16)
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("enable_scroll", checked).apply() }
@@ -68,9 +68,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         val hintText = TextView(this).apply {
-            text = "• Upper half (Blue): Swipe & release to Click.\n" +
-                    "• Lower half (Green): Swipe to target & drag to Scroll.\n" +
-                    "• Tip: Tap any working screen area to move these controls."
+            text = "• Sky Blue (Upper half): Swipe & release to Click.\n" +
+                    "• Lavender (Hold 0.5s): Long-Press menu / copy.\n" +
+                    "• Mint Teal (Lower half): Drag to Scroll live.\n" +
+                    "• Tip: Add 'EdgeCursor' tile in Quick Settings to toggle."
             textSize = 13f
             setTextColor(Color.GRAY)
         }
