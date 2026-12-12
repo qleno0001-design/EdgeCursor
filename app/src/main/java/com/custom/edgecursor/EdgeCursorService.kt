@@ -129,7 +129,7 @@ class EdgeCursorService : AccessibilityService() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = horizontalGravity or Gravity.BOTTOM
-            y = dpToPx(24f)
+            y = dpToPx(24f) + (bounds.height() * 0.05f).toInt()
         }
         windowManager.addView(view, params)
         return view
@@ -137,11 +137,14 @@ class EdgeCursorService : AccessibilityService() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        val newHeight = maxOf((getScreenBounds().height() * 0.25f).toInt(), dpToPx(130f))
+        val screenH = getScreenBounds().height()
+        val newHeight = maxOf((screenH * 0.25f).toInt(), dpToPx(130f))
+        val newY = dpToPx(24f) + (screenH * 0.05f).toInt()
         listOf(leftTrigger, rightTrigger).forEach { view ->
             if (view != null && view.isAttachedToWindow) {
                 val lp = view.layoutParams as WindowManager.LayoutParams
                 lp.height = newHeight
+                lp.y = newY
                 try { windowManager.updateViewLayout(view, lp) } catch (_: Exception) {}
             }
         }
