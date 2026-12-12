@@ -2,8 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.MaterialComponents.DayNight.DarkActionBar">
@@ -29,8 +27,8 @@
 
         <service
             android:name=".EdgeTileService"
-            android:icon="@drawable/ic_q_cursor"
-            android:label="@string/app_name"
+            android:icon="@drawable/ic_cursor_tile"
+            android:label="EdgeCursor"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">
             <intent-filter>
