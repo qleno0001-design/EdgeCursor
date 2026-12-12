@@ -5,6 +5,7 @@ import android.accessibilityservice.GestureDescription
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.graphics.Path
+import android.graphics.drawable.GradientDrawable
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.os.Build
@@ -78,21 +79,34 @@ class EdgeCursorService : AccessibilityService() {
     @SuppressLint("ClickableViewAccessibility")
     private fun createEdgeTrigger(horizontalGravity: Int): View {
         val bounds = getScreenBounds()
+        val r = dpToPx(12f).toFloat()
+        val isLeft = horizontalGravity == Gravity.START
+        val bg = GradientDrawable().apply {
+            setColor(0x332196F3)
+            setStroke(dpToPx(1f), 0x55FFFFFF)
+            cornerRadii = if (isLeft) {
+                floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f)
+            } else {
+                floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
+            }
+        }
         val view = View(this).apply {
-            setBackgroundColor(0x262196F3)
+            background = bg
             setOnTouchListener { _, event ->
                 handleEdgeSwipe(event)
                 true
             }
         }
+        val triggerHeight = maxOf((bounds.height() * 0.25f).toInt(), dpToPx(130f))
         val params = WindowManager.LayoutParams(
             dpToPx(14f),
-            (bounds.height() * 0.50f).toInt(),
+            triggerHeight,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = horizontalGravity or Gravity.BOTTOM
+            y = dpToPx(24f)
         }
         windowManager.addView(view, params)
         return view
@@ -100,7 +114,7 @@ class EdgeCursorService : AccessibilityService() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        val newHeight = (getScreenBounds().height() * 0.50f).toInt()
+        val newHeight = maxOf((getScreenBounds().height() * 0.25f).toInt(), dpToPx(130f))
         listOf(leftTrigger, rightTrigger).forEach { view ->
             if (view != null && view.isAttachedToWindow) {
                 val lp = view.layoutParams as WindowManager.LayoutParams
@@ -154,7 +168,7 @@ class EdgeCursorService : AccessibilityService() {
                 when {
                     isScrollMode -> performSwipe(scrollStartX, scrollStartY, targetX, targetY)
                     moved > threshold -> performClick(targetX, targetY)
-                    else -> performGlobalAction(GLOBAL_ACTION_BACK)
+                    // Bo qua cham ngan de chong bam nham
                 }
             }
         }

@@ -55,7 +55,7 @@ class MainActivity : AppCompatActivity() {
 
         val hintText = TextView(this).apply {
             text = "Mẹo: Chạm vào vùng màn hình còn tốt nếu nút bị vùng liệt che.\n\n" +
-                    "• Vuốt từ 50% cạnh dưới (Trái/Phải) -> nhấc tay: Chạm\n" +
+                    "• Vuốt từ thanh bo góc ở cạnh dưới (Trái/Phải) -> nhấc tay: Chạm\n" +
                     "• Vuốt -> giữ yên 0.5s -> vuốt tiếp: Cuộn trang\n" +
                     "• Chạm nhẹ vào cạnh: Quay lại (Back)"
             textSize = 14f
