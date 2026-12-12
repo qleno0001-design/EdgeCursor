@@ -27,8 +27,8 @@
 
         <service
             android:name=".EdgeTileService"
-            android:icon="@android:drawable/ic_menu_compass"
-            android:label="EdgeCursor"
+            android:icon="@drawable/ic_cursor_tile"
+            android:label="@string/app_name"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">
             <intent-filter>
