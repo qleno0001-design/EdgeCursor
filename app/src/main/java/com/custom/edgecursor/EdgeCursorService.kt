@@ -17,6 +17,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.Toast
 import android.view.accessibility.AccessibilityEvent
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -239,9 +240,16 @@ class EdgeCursorService : AccessibilityService() {
     }
 
     private fun performGesture(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long) {
-        val path = Path().apply { moveTo(x1, y1); if (x1 != x2 || y1 != y2) lineTo(x2, y2) }
-        val stroke = GestureDescription.StrokeDescription(path, 0, durationMs)
-        dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+        val isSwipe = (x1 != x2 || y1 != y2)
+        val path = Path().apply { moveTo(x1, y1); if (isSwipe) lineTo(x2, y2) }
+        val delayMs = if (isSwipe) 30L else 0L
+        val stroke = GestureDescription.StrokeDescription(path, delayMs, durationMs)
+        val callback = if (isSwipe) object : GestureResultCallback() {
+            override fun onCancelled(gestureDescription: GestureDescription?) {
+                Toast.makeText(applicationContext, "Scroll blocked by system/app", Toast.LENGTH_SHORT).show()
+            }
+        } else null
+        dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), callback, null)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
