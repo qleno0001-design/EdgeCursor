@@ -79,9 +79,40 @@ class MainActivity : AppCompatActivity() {
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("enable_back", checked).apply() }
         }
 
+        var delayMs = prefs.getInt("long_press_ms", 1500).coerceIn(500, 3000)
+        val delayLabel = TextView(this).apply {
+            text = "Long-Press Delay: ${delayMs} ms"
+            textSize = 15f
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val btnMinus = Button(this).apply {
+            text = "-"
+            setOnClickListener {
+                delayMs = (delayMs - 100).coerceAtLeast(500)
+                prefs.edit().putInt("long_press_ms", delayMs).apply()
+                delayLabel.text = "Long-Press Delay: ${delayMs} ms"
+            }
+        }
+        val btnPlus = Button(this).apply {
+            text = "+"
+            setOnClickListener {
+                delayMs = (delayMs + 100).coerceAtMost(3000)
+                prefs.edit().putInt("long_press_ms", delayMs).apply()
+                delayLabel.text = "Long-Press Delay: ${delayMs} ms"
+            }
+        }
+        val delayRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 8, 0, 24)
+            addView(delayLabel)
+            addView(btnMinus, LinearLayout.LayoutParams(120, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = 12 })
+            addView(btnPlus, LinearLayout.LayoutParams(120, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+
         val hintText = TextView(this).apply {
             text = "- Upper half (Gold Reticle): Swipe & release to Click.\n" +
-                    "- Hold 0.5s (Amethyst): Long-Press menu / copy.\n" +
+                    "- Hold still (Amethyst): Long-Press menu / copy.\n" +
                     "- Lower half (Page Flip): Flick up/down for 1-page scroll.\n" +
                     "- Tip: Tap any working area to move these controls."
             textSize = 13f
@@ -93,6 +124,7 @@ class MainActivity : AppCompatActivity() {
         card.addView(btnSettings)
         card.addView(swScroll)
         card.addView(swBack)
+        card.addView(delayRow)
         card.addView(hintText)
 
         root.addView(card, FrameLayout.LayoutParams(

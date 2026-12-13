@@ -170,11 +170,11 @@ class EdgeCursorService : AccessibilityService() {
                 if (!engine.isPageMode && !isLongPressTriggered && movedFromStart > threshold) {
                     if (!isHoldTimerActive) {
                         holdAnchorX = event.rawX; holdAnchorY = event.rawY; isHoldTimerActive = true
-                        handler.postDelayed(longPressRunnable, 500)
+                        handler.postDelayed(longPressRunnable, prefs.getInt("long_press_ms", 1500).toLong())
                     } else if (hypot(event.rawX - holdAnchorX, event.rawY - holdAnchorY) > dpToPx(12f)) {
                         handler.removeCallbacks(longPressRunnable)
                         holdAnchorX = event.rawX; holdAnchorY = event.rawY
-                        handler.postDelayed(longPressRunnable, 500)
+                        handler.postDelayed(longPressRunnable, prefs.getInt("long_press_ms", 1500).toLong())
                     }
                 }
                 updateOverlay(event.rawX, event.rawY, engine.cursorX, engine.cursorY)
