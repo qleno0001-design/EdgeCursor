@@ -1,4 +1,4 @@
-﻿# EdgeCursor
+# EdgeCursor
 
 **EdgeCursor** is a lightweight, privacy-first Android Accessibility utility designed to restore full screen reachability on devices with unresponsive or damaged touch zones. Built with a decoupled core engine and a restrained **Dark Luxury** visual language (Obsidian `#0F172A` & Champagne Gold `#E2B857`), it provides high-precision cursor control and exact 1-page scrolling without obstructing screen content.
 
@@ -8,7 +8,7 @@
 
 * **Split-Zone Edge Triggers:** Dual rounded-edge trigger bars positioned along the lower-middle 25% of the left and right screen edges (shifted up by 5% to avoid bottom keyboard keys and system navigation gestures).
 * **Precision Reticle & Q-Ship HUD:**
-  * **Upper Half (Click & Long-Press):** Swipe out and release to perform an instant **Click**. Hold still for `0.5s` (reticle shifts to Amethyst `#B39DDB`) to trigger a **Long-Press** for context menus or text selection.
+  * **Upper Half (Click & Long-Press):** Swipe out and release to perform an instant **Click**. Hold still for `1.5s` (reticle shifts to Amethyst `#B39DDB`) to trigger a **Long-Press** for context menus or text selection.
   * **Lower Half (Exact 1-Page Flip):** Flick upward or downward to execute a center-screen vertical swipe (`70%` viewport height) with a **Zero-Velocity Brake Path** that eliminates fling inertia for accurate single-page reading.
 * **Quick Settings Tile Integration:** Toggle edge triggers on or off directly from the Android Quick Settings panel (`EdgeCursor: ON / OFF`).
 * **Adaptive Ergonomics:** Automatically recalibrates trigger dimensions and cursor axis scaling when switching between Portrait and Landscape orientations. Tap any working area inside the main app to reposition the control card.

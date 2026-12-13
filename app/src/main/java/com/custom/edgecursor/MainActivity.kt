@@ -29,6 +29,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("edge_prefs", Context.MODE_PRIVATE)
+        val density = resources.displayMetrics.density
+        fun dp(v: Float): Int = (v * density).toInt()
 
         val root = FrameLayout(this).apply {
             setOnTouchListener { _, event ->
@@ -42,84 +44,103 @@ class MainActivity : AppCompatActivity() {
         card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(56, 48, 56, 48)
+            setPadding(dp(24f), dp(20f), dp(24f), dp(20f))
         }
 
+        // 1. Logo Q-Ship 116dp HD sắc nét
+        val logoSize = dp(116f)
         val logoBadge = ImageView(this).apply {
             setImageResource(R.drawable.ic_launcher_fg)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            val pad = dp(6f)
+            setPadding(pad, pad, pad, pad)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.parseColor("#0F172A"))
-                setStroke(4, Color.parseColor("#E2B857"))
+                setStroke(dp(1.5f).coerceAtLeast(2), Color.parseColor("#E2B857"))
             }
         }
-        val logoParams = LinearLayout.LayoutParams(180, 180).apply { bottomMargin = 24 }
 
         statusText = TextView(this).apply {
-            textSize = 18f
+            textSize = 17f
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 20)
+            setPadding(0, 0, 0, dp(10f))
         }
 
         btnSettings = Button(this).apply {
+            isAllCaps = false
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         }
 
+        // 2. Văn bản tối giản, súc tích
         val swScroll = Switch(this).apply {
-            text = "Exact Page Flip (Lower half of edge trigger)"
+            text = "1-Page Flip (Lower edge)"
             isChecked = prefs.getBoolean("enable_scroll", true)
-            setPadding(0, 32, 0, 16)
+            setPadding(0, dp(16f), 0, dp(8f))
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("enable_scroll", checked).apply() }
         }
 
         val swBack = Switch(this).apply {
-            text = "Quick Back (Tap trigger without swiping)"
+            text = "Quick Back (Tap edge)"
             isChecked = prefs.getBoolean("enable_back", false)
-            setPadding(0, 16, 0, 24)
+            setPadding(0, dp(8f), 0, dp(12f))
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("enable_back", checked).apply() }
         }
 
+        // 3. Cụm nút chỉnh Hold Delay tối giản phong cách Dark Luxury
         var delayMs = prefs.getInt("long_press_ms", 1500).coerceIn(500, 3000)
         val delayLabel = TextView(this).apply {
-            text = "Long-Press Delay: ${delayMs} ms"
+            text = "Hold Delay: $delayMs ms"
             textSize = 15f
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val btnMinus = Button(this).apply {
-            text = "-"
-            setOnClickListener {
-                delayMs = (delayMs - 100).coerceAtLeast(500)
-                prefs.edit().putInt("long_press_ms", delayMs).apply()
-                delayLabel.text = "Long-Press Delay: ${delayMs} ms"
+
+        fun createStepperButton(symbol: String, onTap: () -> Unit): TextView {
+            return TextView(this).apply {
+                text = symbol
+                textSize = 18f
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor("#F8FAFC"))
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.parseColor("#1E293B"))
+                    setStroke(dp(1.2f).coerceAtLeast(2), Color.parseColor("#E2B857"))
+                }
+                setOnClickListener { onTap() }
             }
         }
-        val btnPlus = Button(this).apply {
-            text = "+"
-            setOnClickListener {
-                delayMs = (delayMs + 100).coerceAtMost(3000)
-                prefs.edit().putInt("long_press_ms", delayMs).apply()
-                delayLabel.text = "Long-Press Delay: ${delayMs} ms"
-            }
+
+        val btnMinus = createStepperButton("−") {
+            delayMs = (delayMs - 100).coerceAtLeast(500)
+            prefs.edit().putInt("long_press_ms", delayMs).apply()
+            delayLabel.text = "Hold Delay: $delayMs ms"
         }
+
+        val btnPlus = createStepperButton("+") {
+            delayMs = (delayMs + 100).coerceAtMost(3000)
+            prefs.edit().putInt("long_press_ms", delayMs).apply()
+            delayLabel.text = "Hold Delay: $delayMs ms"
+        }
+
+        val btnSize = dp(38f)
         val delayRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 8, 0, 24)
+            setPadding(0, dp(4f), 0, dp(16f))
             addView(delayLabel)
-            addView(btnMinus, LinearLayout.LayoutParams(120, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = 12 })
-            addView(btnPlus, LinearLayout.LayoutParams(120, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(btnMinus, LinearLayout.LayoutParams(btnSize, btnSize).apply { marginEnd = dp(10f) })
+            addView(btnPlus, LinearLayout.LayoutParams(btnSize, btnSize))
         }
 
         val hintText = TextView(this).apply {
-            text = "- Upper half (Gold Reticle): Swipe & release to Click.\n" +
-                    "- Hold still (Amethyst): Long-Press menu / copy.\n" +
-                    "- Lower half (Page Flip): Flick up/down for 1-page scroll.\n" +
-                    "- Tip: Tap any working area to move these controls."
-            textSize = 13f
+            text = "• Upper: Swipe = Click · Hold = Long-Press\n" +
+                    "• Lower: Flick = 1-Page Flip\n" +
+                    "• Tap empty area to move panel"
+            textSize = 12.5f
             setTextColor(Color.GRAY)
         }
 
-        card.addView(logoBadge, logoParams)
+        card.addView(logoBadge, LinearLayout.LayoutParams(logoSize, logoSize).apply { bottomMargin = dp(12f) })
         card.addView(statusText)
         card.addView(btnSettings)
         card.addView(swScroll)
@@ -143,13 +164,13 @@ class MainActivity : AppCompatActivity() {
             it.resolveInfo.serviceInfo.name == EdgeCursorService::class.java.name
         }
         if (isEnabled) {
-            statusText.text = "[ACTIVE] EdgeCursor Running"
+            statusText.text = "ACTIVE"
             statusText.setTextColor(Color.parseColor("#2E7D32"))
-            btnSettings.text = "Accessibility Settings"
+            btnSettings.text = "Settings"
         } else {
-            statusText.text = "[INACTIVE] Permission Required"
+            statusText.text = "INACTIVE"
             statusText.setTextColor(Color.parseColor("#C62828"))
-            btnSettings.text = "Enable EdgeCursor"
+            btnSettings.text = "Enable"
         }
     }
 }
